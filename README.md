@@ -19,6 +19,8 @@ The adventurer descended into dungeon_floor_2, the air growing heavy with each s
 At waystone_alpha, the adventurer paused, committing this moment to memory before pressing on.
 ```
 
+**🟢 Live demo:** [scuffedepoch.com/zerolog-enh](https://scuffedepoch.com/zerolog-enh/) — try it in the browser without cloning the repo.
+
 ---
 
 ## How It Works
