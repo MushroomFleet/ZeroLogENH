@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeroLogENH — Deterministic Log Narrative Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #1a1714;
+    --ink-2: #3d3830;
+    --ink-3: #6b6258;
+    --parchment: #f5f0e8;
+    --parchment-2: #ede6d6;
+    --parchment-3: #e4d9c4;
+    --stone: #c8bfb0;
+    --stone-dark: #8a7f72;
+    --rune: #4a3728;
+    --glow: #c8a96e;
+    --glow-dim: #a07840;
+    --blood: #7a2020;
+    --blood-dim: #5c1818;
+    --moss: #2d4a2a;
+    --void: #1a1230;
+    --void-2: #261a40;
+    --sapphire: #1a3a5c;
+    --gold: #b8902a;
+    --gold-dim: #8a6a18;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    background-image:
+      radial-gradient(ellipse 120% 60% at 50% 0%, #2a1f10 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.008) 2px, rgba(255,255,255,0.008) 4px);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .masthead {
+    text-align: center;
+    padding: 3.5rem 2rem 2rem;
+    position: relative;
+    border-bottom: 1px solid rgba(200,169,110,0.2);
+    margin-bottom: 0;
+  }
+  .masthead::before {
+    content: '⬡';
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    color: var(--glow-dim);
+    margin-bottom: 1rem;
+  }
+  .masthead h1 {
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--glow);
+    text-shadow: 0 0 40px rgba(200,169,110,0.3);
+    margin-bottom: 0.4rem;
+    font-style: italic;
+  }
+  .masthead .subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--stone-dark);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .masthead .tagline {
+    font-size: 1rem;
+    color: var(--stone);
+    margin-top: 0.75rem;
+    font-style: italic;
+  }
+  .rule-ornament {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    padding: 1.25rem 0 0;
+  }
+  .rule-ornament::before, .rule-ornament::after {
+    content: '';
+    flex: 1;
+    max-width: 120px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--glow-dim));
+  }
+  .rule-ornament::after { background: linear-gradient(to left, transparent, var(--glow-dim)); }
+  .rule-ornament span { font-size: 14px; color: var(--glow-dim); }
+
+  /* ── LAYOUT ── */
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: rgba(26,23,20,0.6);
+    border: 1px solid rgba(200,169,110,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: rgba(200,169,110,0.06);
+    border-bottom: 1px solid rgba(200,169,110,0.12);
+  }
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--glow-dim);
+  }
+  .panel-body { padding: 14px; flex: 1; overflow: auto; }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(200,169,110,0.1);
+    background: rgba(0,0,0,0.2);
+  }
+  .ctrl-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--stone-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-right: 2px;
+  }
+  .btn-group { display: flex; gap: 4px; }
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(200,169,110,0.2);
+    background: transparent;
+    color: var(--stone);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: rgba(200,169,110,0.1); color: var(--glow); border-color: rgba(200,169,110,0.35); }
+  .btn.active { background: rgba(200,169,110,0.15); color: var(--glow); border-color: rgba(200,169,110,0.4); }
+  .btn-sm {
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    border: 1px solid rgba(200,169,110,0.2);
+    background: transparent;
+    color: var(--stone-dark);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.06em;
+    transition: color 0.15s;
+  }
+  .btn-sm:hover { color: var(--glow); }
+
+  /* ── TEXTAREA ── */
+  textarea {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.8;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(200,169,110,0.12);
+    border-radius: 3px;
+    color: var(--parchment-2);
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+    min-height: 280px;
+  }
+  textarea:focus { border-color: rgba(200,169,110,0.3); }
+
+  /* ── OUTPUT LINES ── */
+  .output-lines { min-height: 280px; }
+  .chapter-break {
+    text-align: center;
+    padding: 1.25rem 0 0.75rem;
+  }
+  .chapter-break .ch-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: var(--glow-dim);
+    text-transform: uppercase;
+  }
+  .chapter-break .ch-rule {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(200,169,110,0.25), transparent);
+    margin-top: 6px;
+  }
+  .log-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(200,169,110,0.07);
+  }
+  .log-row:last-child { border-bottom: none; }
+  .event-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    padding: 3px 6px;
+    border-radius: 2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    letter-spacing: 0.06em;
+    margin-top: 1px;
+  }
+  .narrative-text {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--parchment);
+    font-style: italic;
+  }
+  .narrative-text .subject-word {
+    font-style: normal;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--glow);
+    letter-spacing: 0.03em;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex;
+    gap: 16px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.25);
+    border-top: 1px solid rgba(200,169,110,0.1);
+  }
+  .stat-item { display: flex; flex-direction: column; gap: 1px; }
+  .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 500; color: var(--glow); }
+  .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--stone-dark); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── SEED VISUALISER ── */
+  .seed-vis {
+    grid-column: 1 / -1;
+    background: rgba(26,18,48,0.6);
+    border: 1px solid rgba(83,74,183,0.25);
+    border-radius: 4px;
+    padding: 16px;
+  }
+  .seed-vis h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #AFA9EC;
+    margin-bottom: 12px;
+  }
+  .seed-flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  .seed-box {
+    background: rgba(83,74,183,0.15);
+    border: 1px solid rgba(83,74,183,0.3);
+    border-radius: 3px;
+    padding: 5px 10px;
+    color: #CECBF6;
+  }
+  .seed-box .sb-label { font-size: 8px; color: #7F77DD; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 2px; }
+  .seed-box .sb-val { color: #EEEDFE; font-weight: 500; }
+  .seed-arrow { color: #534AB7; font-size: 14px; }
+  .seed-result { background: rgba(200,169,110,0.12); border: 1px solid rgba(200,169,110,0.3); border-radius: 3px; padding: 5px 12px; color: var(--glow); }
+
+  /* ── PROFILE TAB ── */
+  .profile-section { margin-bottom: 14px; }
+  .profile-section h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--glow-dim);
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(200,169,110,0.1);
+  }
+  .pool-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pool-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 3px 8px;
+    background: rgba(200,169,110,0.08);
+    border: 1px solid rgba(200,169,110,0.15);
+    border-radius: 2px;
+    color: var(--stone);
+  }
+  .pool-tag .pt-count { color: var(--glow-dim); margin-left: 4px; }
+
+  /* ── DOCBLOCK ── */
+  .doc-block {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 1px;
+    background: rgba(200,169,110,0.1);
+    border: 1px solid rgba(200,169,110,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .doc-cell {
+    background: rgba(26,23,20,0.8);
+    padding: 16px;
+  }
+  .doc-cell h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--glow-dim);
+    margin-bottom: 8px;
+  }
+  .doc-cell p { font-size: 12px; color: var(--stone); line-height: 1.7; font-style: italic; }
+  .doc-cell code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: rgba(0,0,0,0.3);
+    padding: 2px 5px;
+    border-radius: 2px;
+    color: var(--glow);
+    display: block;
+    margin-top: 6px;
+    line-height: 1.8;
+  }
+
+  /* ── ERROR ── */
+  .error-msg {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: #F09595;
+    background: rgba(122,32,32,0.15);
+    border: 1px solid rgba(122,32,32,0.3);
+    border-radius: 3px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+  .tab-bar { display: flex; border-bottom: 1px solid rgba(200,169,110,0.1); }
+  .tab {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 9px 14px;
+    border: none;
+    background: transparent;
+    color: var(--stone-dark);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s;
+  }
+  .tab.active { color: var(--glow); border-bottom-color: var(--glow); }
+  .tab:hover:not(.active) { color: var(--stone); }
+  .copy-flash { color: var(--moss) !important; }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <h1>ZeroLogENH</h1>
+  <div class="subtitle">position-is-seed · deterministic narrative enhancement · v1.0</div>
+  <p class="tagline">Game event logs, woven into dungeon prose. No AI at runtime.</p>
+  <div class="rule-ornament"><span>✦</span></div>
+</div>
+
+<div class="app" id="app">
+
+  <!-- LEFT: RAW LOG / PROFILE EDITOR -->
+  <div class="panel" style="grid-row: span 2;">
+    <div class="tab-bar" id="input-tabs">
+      <button class="tab active" data-tab="log">raw log</button>
+      <button class="tab" data-tab="profile">profile json</button>
+      <button class="tab" data-tab="pools">pools</button>
+    </div>
+
+    <!-- LOG EDITOR -->
+    <div id="tab-log" class="panel-body" style="padding: 10px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--stone-dark);margin-bottom:8px;line-height:1.6;">
+        Format: <span style="color:var(--glow-dim)">EVENT_TYPE|subject|location|key=val|seq=N</span><br>
+        Chapter: <span style="color:var(--glow-dim)">CHAPTER|2|label text</span>
+      </div>
+      <textarea id="log-input" spellcheck="false"></textarea>
+    </div>
+
+    <!-- PROFILE EDITOR -->
+    <div id="tab-profile" class="panel-body" style="padding:10px;display:none;">
+      <div id="profile-error" class="error-msg" style="display:none;"></div>
+      <textarea id="profile-input" spellcheck="false" style="min-height:380px;font-size:10px;"></textarea>
+      <div style="margin-top:8px;">
+        <button class="btn" onclick="resetProfile()">reset to dungeon</button>
+      </div>
+    </div>
+
+    <!-- POOLS VIEW -->
+    <div id="tab-pools" class="panel-body" style="display:none;"></div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-item"><div class="stat-value" id="stat-events">0</div><div class="stat-label">events</div></div>
+      <div class="stat-item"><div class="stat-value" id="stat-chapters">0</div><div class="stat-label">chapters</div></div>
+      <div class="stat-item"><div class="stat-value" id="stat-combos">—</div><div class="stat-label">combinations</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: NARRATIVE OUTPUT -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">narrative output</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="ctrl-label">intensity:</span>
+        <div class="btn-group" id="intensity-btns">
+          <button class="btn" onclick="setIntensity('minimal')">minimal</button>
+          <button class="btn" onclick="setIntensity('light')">light</button>
+          <button class="btn active" onclick="setIntensity('moderate')">moderate</button>
+          <button class="btn" onclick="setIntensity('full')">full</button>
+        </div>
+        <button class="btn-sm" id="copy-btn" onclick="copyOutput()">copy</button>
+      </div>
+    </div>
+    <div class="panel-body output-lines" id="output-lines"></div>
+  </div>
+
+  <!-- SEED VISUALISER -->
+  <div class="seed-vis" id="seed-vis">
+    <h3>seed derivation — click any event to inspect</h3>
+    <div class="seed-flow" id="seed-flow">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--stone-dark);font-style:italic;">Click a narrative line to see how its seed was computed.</span>
+    </div>
+  </div>
+
+  <!-- DOC BLOCK -->
+  <div class="doc-block">
+    <div class="doc-cell">
+      <h4>log format</h4>
+      <p>Pipe-delimited events. The subject field is always preserved verbatim in the output — never replaced by pool selections.</p>
+      <code>KILL|skeleton|corridor_b|x=3|y=7|seq=0</code>
+    </div>
+    <div class="doc-cell">
+      <h4>position-is-seed</h4>
+      <p>The xxhash32 of (seq, chapter, type_ordinal) is the seed. Each pool selection uses a different coordinate layer.</p>
+      <code>seed = xxh32(seq, chapter, ord)<br>tpl  = seed[coord=0] % len<br>pool = seed[coord=N] % len</code>
+    </div>
+    <div class="doc-cell">
+      <h4>custom profiles</h4>
+      <p>Swap the JSON profile to change vocabulary, tone, and templates. Use the Profile Builder skill to generate one from lore docs or a codebase.</p>
+      <code>{ event_rules, templates,<br>  pools, rules, anti_pairs }</code>
+    </div>
+  </div>
+
+</div><!-- /.app -->
+
+<script>
+// ================================================================
+// ZEROBYTES ENGINE (inlined)
+// ================================================================
+function xxhash32(buf, seed) {
+  seed = seed >>> 0;
+  const P1=0x9e3779b1>>>0, P2=0x85ebca77>>>0, P3=0xc2b2ae3d>>>0, P4=0x27d4eb2f>>>0, P5=0x165667b1>>>0;
+  const mul=(a,b)=>Math.imul(a,b)>>>0;
+  const add=(a,b)=>(a+b)>>>0;
+  const rot=(v,n)=>((v<<n)|(v>>>(32-n)))>>>0;
+  let pos=0, h;
+  const len=buf.length;
+  if(len>=16){
+    let v1=add(add(seed,P1),P2), v2=add(seed,P2), v3=seed>>>0, v4=(seed-P1)>>>0;
+    const r32=p=>(buf[p]|(buf[p+1]<<8)|(buf[p+2]<<16)|(buf[p+3]<<24))>>>0;
+    while(pos<=len-16){
+      v1=mul(rot(add(v1,mul(r32(pos),P2)),13),P1);pos+=4;
+      v2=mul(rot(add(v2,mul(r32(pos),P2)),13),P1);pos+=4;
+      v3=mul(rot(add(v3,mul(r32(pos),P2)),13),P1);pos+=4;
+      v4=mul(rot(add(v4,mul(r32(pos),P2)),13),P1);pos+=4;
+    }
+    h=add(add(rot(v1,1),rot(v2,7)),add(rot(v3,12),rot(v4,18)));
+  } else { h=add(seed,P5); }
+  h=add(h,len);
+  const r32=p=>(buf[p]|(buf[p+1]<<8)|(buf[p+2]<<16)|(buf[p+3]<<24))>>>0;
+  while(pos<=len-4){h=mul(rot(add(h,mul(r32(pos),P3)),17),P4);pos+=4;}
+  while(pos<len){h=mul(rot(add(h,mul(buf[pos],P5)),11),P1);pos++;}
+  h=mul(h^(h>>>15),P2); h=mul(h^(h>>>13),P3); return (h^(h>>>16))>>>0;
+}
+
+function enhHash(seed, coord) {
+  const b=new Uint8Array(8), s=seed>>>0, c=coord>>>0;
+  b[0]=s&0xff;b[1]=(s>>>8)&0xff;b[2]=(s>>>16)&0xff;b[3]=(s>>>24)&0xff;
+  b[4]=c&0xff;b[5]=(c>>>8)&0xff;b[6]=(c>>>16)&0xff;b[7]=(c>>>24)&0xff;
+  return xxhash32(b, s);
+}
+function h2i(h,n){return (h>>>0)%n;}
+
+function deriveEventSeed(seq, chapter, typeOrd) {
+  const b=new Uint8Array(12);
+  [seq>>>0, chapter>>>0, typeOrd>>>0].forEach((v,i)=>{
+    b[i*4]=v&0xff;b[i*4+1]=(v>>>8)&0xff;b[i*4+2]=(v>>>16)&0xff;b[i*4+3]=(v>>>24)&0xff;
+  });
+  return xxhash32(b, 0);
+}
+
+// ================================================================
+// PARSER
+// ================================================================
+function parseLogLine(line, chapter) {
+  const t=line.trim();
+  if(!t||t.startsWith('#')) return null;
+  if(t.toUpperCase().startsWith('CHAPTER|')) {
+    const p=t.split('|');
+    return {isChapter:true, chapterNum:parseInt(p[1])||chapter+1, label:p[2]||'', raw:t};
+  }
+  const p=t.split('|');
+  if(p.length<2) return null;
+  const meta={};
+  let seq=0;
+  for(let i=2;i<p.length;i++){
+    if(p[i].includes('=')){const[k,v]=p[i].split('=',2);if(k==='seq')seq=parseInt(v)||0;else meta[k]=v;}
+  }
+  return {isChapter:false, eventType:p[0].toUpperCase(), subject:p[1]||'unknown', metadata:meta, sequenceIndex:seq, chapter, raw:t};
+}
+
+// ================================================================
+// INTENSITY / ANTI-PAIR
+// ================================================================
+function isPoolActive(name, rules, intensity) {
+  if((rules.never_override||[]).includes(name)) return false;
+  if((rules.mandatory||[]).includes(name)) return true;
+  if((rules.standard||[]).includes(name)) return ['light','moderate','full'].includes(intensity);
+  if((rules.optional||[]).includes(name)) return ['moderate','full'].includes(intensity);
+  return intensity==='full';
+}
+
+function antiConflict(candidate, selected, anti) {
+  const cl=candidate.toLowerCase();
+  for(const ex of selected){
+    const el=ex.toLowerCase();
+    for(const[trig,incs] of Object.entries(anti)){
+      if(cl.includes(trig.toLowerCase())&&incs.some(i=>el.includes(i.toLowerCase()))) return true;
+      if(el.includes(trig.toLowerCase())&&incs.some(i=>cl.includes(i.toLowerCase()))) return true;
+    }
+  }
+  return false;
+}
+
+function selectPool(seed, coord, pool, selected, anti, retries=10) {
+  for(let a=0;a<retries;a++){
+    const h=enhHash(seed, a===0?coord:coord+a*1000);
+    const c=pool[h2i(h,pool.length)];
+    if(!antiConflict(c,selected,anti)) return c;
+  }
+  return pool[h2i(enhHash(seed,coord),pool.length)];
+}
+
+// ================================================================
+// TEMPLATE FILL
+// ================================================================
+function fillTemplate(tpl, event, seed, profile, intensity) {
+  const {pools={}, rules={}, anti_pairs:anti={}} = profile;
+  const never = rules.never_override||['subject'];
+  const phs = [...new Set([...tpl.matchAll(/\{(\w+)\}/g)].map(m=>m[1]))];
+  const sel={}, selVals=[];
+  if(phs.includes('subject')||never.includes('subject')){sel.subject=event.subject;selVals.push(event.subject);}
+  phs.forEach((ph,idx)=>{
+    if(never.includes(ph)||ph in sel) return;
+    if(!isPoolActive(ph,rules,intensity)){sel[ph]='';return;}
+    const pool=pools[ph];
+    if(!pool||!pool.length){sel[ph]='';return;}
+    const v=selectPool(seed, idx+1, pool, selVals, anti);
+    sel[ph]=v; selVals.push(v);
+  });
+  let r=tpl.replace(/\{(\w+)\}/g,(_,ph)=>sel[ph]??'');
+  r=r.replace(/\s{2,}/g,' ').replace(/\s+([,.])/g,'$1').replace(/,\s*,/g,',').replace(/\.\s*\./g,'.').replace(/^[,\s]+/,'');
+  return r.trim();
+}
+
+// ================================================================
+// ENHANCE
+// ================================================================
+function enhanceEvent(event, profile, intensity) {
+  const {event_rules={}, templates={}, pools} = profile;
+  if(!pools) return event.raw;
+  const group = event_rules[event.eventType]||'fallback_templates';
+  const tpls = templates[group]||templates['fallback_templates'];
+  if(!tpls||!tpls.length) return event.raw;
+  const sorted=Object.keys(event_rules).sort();
+  const ord=sorted.indexOf(event.eventType); const safeOrd=ord<0?0:ord;
+  const seed=deriveEventSeed(event.sequenceIndex, event.chapter, safeOrd);
+  const h=enhHash(seed,0);
+  const tpl=tpls[h2i(h,tpls.length)];
+  return fillTemplate(tpl, event, seed, profile, intensity);
+}
+
+function enhanceLog(rawLog, profile, intensity, chapter) {
+  const lines=rawLog.split('\n');
+  const results=[];
+  let curChapter=chapter||1;
+  let seq=0;
+  for(const line of lines){
+    const p=parseLogLine(line, curChapter);
+    if(!p) continue;
+    if(p.isChapter){
+      curChapter=p.chapterNum; seq=0;
+      const hTpl=profile.templates?.chapter_heading||'— Chapter {chapter_number}: {subject} —';
+      const heading=hTpl.replace('{chapter_number}',curChapter).replace('{subject}',p.label);
+      results.push({isChapter:true, chapterNum:curChapter, label:p.label, narrative:heading, raw:p.raw});
+      continue;
+    }
+    const ev={...p, sequenceIndex:seq, chapter:curChapter};
+    seq++;
+    const narrative=enhanceEvent(ev, profile, intensity);
+    results.push({isChapter:false, eventType:ev.eventType, subject:ev.subject, raw:ev.raw, narrative,
+      _seedDebug:{seq:ev.sequenceIndex, chapter:ev.chapter, eventType:ev.eventType,
+        sorted:Object.keys(profile.event_rules||{}).sort(),
+        seed:deriveEventSeed(ev.sequenceIndex, ev.chapter,
+          Math.max(0, Object.keys(profile.event_rules||{}).sort().indexOf(ev.eventType)))
+      }
+    });
+  }
+  return results;
+}
+
+// ================================================================
+// EVENT BADGE COLOURS
+// ================================================================
+const BADGE_COLORS={
+  KILL:          {bg:'#26215C',fg:'#CECBF6'},
+  BOSS_KILL:     {bg:'#501313',fg:'#F7C1C1'},
+  LOOT:          {bg:'#173404',fg:'#C0DD97'},
+  LEVEL:         {bg:'#042C53',fg:'#B5D4F4'},
+  SAVE:          {bg:'#04342C',fg:'#9FE1CB'},
+  QUEST_COMPLETE:{bg:'#412402',fg:'#FAC775'},
+  DEATH:         {bg:'#7a2020',fg:'#F09595'},
+  XP_GAIN:       {bg:'#27500A',fg:'#EAF3DE'},
+  SPELL_CAST:    {bg:'#3C3489',fg:'#EEEDFE'},
+  TRAP:          {bg:'#4A1B0C',fg:'#FAECE7'},
+  EXPLORE:       {bg:'#0C447C',fg:'#E6F1FB'},
+  TRADE:         {bg:'#2C2C2A',fg:'#D3D1C7'},
+};
+function badgeColor(t){return BADGE_COLORS[t]||{bg:'#2C2C2A',fg:'#D3D1C7'};}
+
+// ================================================================
+// DUNGEON PROFILE (embedded)
+// ================================================================
+const DUNGEON_PROFILE = {
+  name:"Dungeon Chronicle",description:"High-fantasy dungeon adventure",version:"1.0.0",
+  event_rules:{KILL:"kill_templates",BOSS_KILL:"boss_kill_templates",LOOT:"loot_templates",
+    LEVEL:"level_templates",SAVE:"save_templates",QUEST_COMPLETE:"quest_templates",
+    DEATH:"death_templates",XP_GAIN:"xp_templates",SPELL_CAST:"spell_templates",
+    TRAP:"trap_templates",EXPLORE:"explore_templates",TRADE:"trade_templates"},
+  templates:{
+    kill_templates:["The {adjective} {subject} fell, {death_detail}.","The {subject} {collapse_verb}, {consequence}.","With {weapon_phrase}, {subject} was brought down, {death_detail}.","Silence followed the end of the {adjective} {subject}.","{subject} was {collapse_verb}, {death_detail}."],
+    boss_kill_templates:["The {boss_adjective} {subject} was defeated at last — {triumph_detail}.","A {boss_adjective} roar faded as {subject} fell. {triumph_detail}.","{subject} perished, and with it, {consequence}.","Where {subject} once held dominion, only {aftermath} remained.","The {subject}'s reign ended here. {triumph_detail}."],
+    loot_templates:["From the {container}, {subject} was claimed — {item_detail}.","{subject} — {item_detail} — was added to the pack.","The adventurer found {subject}. {item_detail}.","Amid the {container}, {subject} caught the eye. {item_detail}.","{subject} lay waiting. {item_detail}."],
+    level_templates:["The adventurer descended into {subject}, the air growing {atmosphere_word} with each step.","{subject} opened ahead, {transition_phrase}.","Beyond the threshold lay {subject}. {transition_phrase}.","The path led deeper — into {subject}, where {atmosphere_word} shadows gathered.","{subject}: {transition_phrase}."],
+    save_templates:["At {subject}, the adventurer paused, {save_detail} before pressing on.","{subject} offered a moment of {rest_word}. The journey was committed to memory.","The adventurer rested at {subject}. {save_detail}.","{subject} — a brief stillness, {rest_word} in the dark.","Progress was secured at {subject}. {save_detail}."],
+    quest_templates:["The task was done. {subject} was complete — {triumph_detail}.","{subject} — finished at last. {consequence}.","The adventurer crossed {subject} from the ledger. {triumph_detail}.","What was asked had been delivered. {subject}: {consequence}."],
+    death_templates:["Darkness took the adventurer in {subject}. {death_detail}.","The run ended at {subject}. {death_detail}.","{subject} proved too much. {death_detail}.","Here, the adventurer fell — {death_detail}."],
+    xp_templates:["Experience hardened into skill. {subject} reached.","The weight of past struggles resolved into {subject}.","{subject}: the next threshold crossed.","Something shifted. {subject} acknowledged."],
+    spell_templates:["{subject} was invoked, {spell_detail}.","The adventurer called upon {subject}. {spell_detail}.","{subject} tore through the {atmosphere_word} air.","With {subject}, {spell_detail}."],
+    trap_templates:["The {adjective} {subject} was triggered. {consequence}.","{subject} sprung from the {atmosphere_word} dark. {consequence}.","A {subject} caught the adventurer unprepared. {death_detail}."],
+    explore_templates:["{subject} lay unmapped until now. {transition_phrase}.","The adventurer charted {subject} — {atmosphere_word}, {item_detail}.","New ground: {subject}. {transition_phrase}."],
+    trade_templates:["An exchange was made with {subject}. {item_detail}.","{subject} parted with goods. {consequence}.","The adventurer traded with {subject} — {item_detail}."],
+    fallback_templates:["{subject} was noted.","The log records: {subject}.","{subject} — an entry in the chronicle."],
+    chapter_heading:"— Chapter {chapter_number}: {subject} —"
+  },
+  pools:{
+    adjective:["shambling","ancient","cursed","hollow","rusted","bloated","wretched","gibbering","fetid","withered","forgotten","corrupted","lurching","silent","relentless","rotting","bound","ashen"],
+    boss_adjective:["final","thunderous","ancient","hollow","echoing","dreadful","long-silent","terrible","vast","agonised"],
+    death_detail:["its purpose dissolved into the dark","the last echoes of its existence swallowed by stone","nothing remaining but dust and the memory of threat","its vigil ended at last","the corridor quieter for its absence","whatever drove it now extinguished","the dark reclaiming what it had lent","silence settling like sediment"],
+    triumph_detail:["the dungeon felt the weight of it","something in the deep shifted","a long chapter closed","the air itself seemed to exhale","it would not trouble this place again","the stones bore witness","legends, perhaps, would remember"],
+    consequence:["the path forward now clear","the silence that followed was earned","the dungeon's calculus adjusted","what had been blocked was now open","the threat extinguished, at least here","a debt of sorts repaid"],
+    aftermath:["echoes","the dark","cold stone","dust and ruin","silence","a faint warmth","nothing worth naming"],
+    collapse_verb:["collapsed","crumpled","fell","buckled","toppled","dissolved","unravelled","shattered","stilled"],
+    weapon_phrase:["a calculated strike","cold steel","patience and timing","a final blow","fire and conviction","the edge of necessity","whatever it took"],
+    container:["chest","rubble","bones","alcove","shadow","old crate","fallen pack","hidden cache","dust"],
+    item_detail:["cold iron, older than the dungeon's name","its purpose unclear but its weight undeniable","worn but serviceable","marked with symbols no longer in use","light but sharp","useful, and that was enough","something about it felt deliberate"],
+    transition_phrase:["the torchlight barely reached the far wall","the air colder and thicker here","something in the geometry felt wrong","older stonework than anything above","the map offered no certainty here","deeper than before","sound travelled differently here"],
+    atmosphere_word:["heavy","cold","damp","fetid","thin","thick","stale","ancient","still","charged","quiet","hollow"],
+    save_detail:["committing this moment to memory before pressing on","the waystone warm beneath a careful hand","taking stock before the next descent","marking the moment against what was coming","a breath, no longer"],
+    rest_word:["stillness","respite","clarity","certainty","silence","pause","gravity"],
+    spell_detail:["the air cracking with the effort of it","light and force obeying a will that knew the words","the cost felt in bone and breath","old language spoken into the dark","brief, precise, and sufficient"]
+  },
+  rules:{mandatory:["death_detail","consequence","triumph_detail"],never_override:["subject"],standard:["adjective","atmosphere_word","item_detail","transition_phrase"],optional:["weapon_phrase","container","rest_word","boss_adjective","collapse_verb"]},
+  anti_pairs:{"cold stone":["warm beneath","warmth"],"silence":["thunderous","cracking","roar"],"ancient":["modern","new","fresh"],"hollow":["full","rich","vibrant"]}
+};
+
+const DEMO_LOG = `# Chapter 1 — the first descent
+CHAPTER|1|the first descent
+KILL|skeleton|corridor_b|x=3|y=7|seq=0
+KILL|rot_hound|junction|x=5|y=8|seq=1
+LOOT|rusted_shortsword|chest|rarity=common|seq=2
+EXPLORE|the_ossuary|x=6|y=10|seq=3
+TRAP|pressure_plate|x=7|y=11|seq=4
+KILL|gibbering_wretch|ossuary_east|x=9|y=11|seq=5
+LOOT|void_lantern|alcove|rarity=rare|seq=6
+SAVE|waystone_alpha|floor=1|seq=7
+CHAPTER|2|deeper still
+LEVEL|dungeon_floor_2|depth=2|seq=0
+KILL|tomb_guardian|antechamber|x=12|y=3|seq=1
+KILL|tomb_guardian|antechamber|x=14|y=3|seq=2
+SPELL_CAST|soul_drain|target=tomb_guardian|seq=3
+LOOT|sigil_of_unmaking|tomb|rarity=legendary|seq=4
+BOSS_KILL|the_pale_warden|throne_room|x=20|y=20|seq=5
+QUEST_COMPLETE|cleanse_the_ossuary|reward=500xp|seq=6
+XP_GAIN|level_4|total_xp=2400|seq=7
+SAVE|waystone_beta|floor=2|seq=8`;
+
+// ================================================================
+// STATE
+// ================================================================
+let currentProfile = DUNGEON_PROFILE;
+let currentIntensity = 'moderate';
+let lastResults = [];
+
+// ================================================================
+// RENDER
+// ================================================================
+function calcCombinations(profile) {
+  const t = Object.values(profile.templates||{}).reduce((s,v)=>s+(Array.isArray(v)?v.length:0),0);
+  return Object.values(profile.pools||{}).reduce((s,p)=>s*p.length, t||1);
+}
+
+function highlightSubject(text, subject) {
+  if(!subject||subject==='unknown') return escHtml(text);
+  const safe=subject.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return escHtml(text).replace(new RegExp(escHtml(safe),'gi'), m=>`<span class="subject-word">${m}</span>`);
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderOutput() {
+  const logRaw = document.getElementById('log-input').value;
+  try {
+    lastResults = enhanceLog(logRaw, currentProfile, currentIntensity, 1);
+  } catch(e) {
+    lastResults = [];
+  }
+
+  const out = document.getElementById('output-lines');
+  const eventCount = lastResults.filter(r=>!r.isChapter).length;
+  const chCount = lastResults.filter(r=>r.isChapter).length;
+  document.getElementById('stat-events').textContent = eventCount;
+  document.getElementById('stat-chapters').textContent = chCount;
+  const combos = calcCombinations(currentProfile);
+  document.getElementById('stat-combos').textContent = combos > 1e9 ? (combos/1e9).toFixed(1)+'B' : combos > 1e6 ? (combos/1e6).toFixed(1)+'M' : combos.toLocaleString();
+
+  out.innerHTML = lastResults.map((r, i) => {
+    if(r.isChapter) {
+      return `<div class="chapter-break">
+        <div class="ch-label">${escHtml(r.narrative)}</div>
+        <div class="ch-rule"></div>
+      </div>`;
+    }
+    const {bg,fg}=badgeColor(r.eventType||'');
+    return `<div class="log-row" style="cursor:pointer;" onclick="showSeed(${i})">
+      <span class="event-badge" style="background:${bg};color:${fg};">${escHtml(r.eventType||'?')}</span>
+      <span class="narrative-text">${highlightSubject(r.narrative, r.subject)}</span>
+    </div>`;
+  }).join('') || '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--stone-dark);padding:2rem 0;">No events parsed.</div>';
+}
+
+function showSeed(idx) {
+  const r = lastResults[idx];
+  if(!r||r.isChapter) return;
+  const d = r._seedDebug;
+  if(!d) return;
+  const ord = Math.max(0, d.sorted.indexOf(d.eventType));
+  const flow = document.getElementById('seed-flow');
+  flow.innerHTML = `
+    <div class="seed-box"><div class="sb-label">seq</div><div class="sb-val">${d.seq}</div></div>
+    <span class="seed-arrow">+</span>
+    <div class="seed-box"><div class="sb-label">chapter</div><div class="sb-val">${d.chapter}</div></div>
+    <span class="seed-arrow">+</span>
+    <div class="seed-box"><div class="sb-label">type ordinal</div><div class="sb-val">${ord} (${escHtml(d.eventType)})</div></div>
+    <span class="seed-arrow">→ xxhash32 →</span>
+    <div class="seed-result"><span style="font-size:9px;color:var(--glow-dim);display:block;margin-bottom:2px;">seed (uint32)</span><strong>${(d.seed>>>0).toString(16).toUpperCase().padStart(8,'0')}</strong> <span style="font-size:9px;color:var(--glow-dim)">(${d.seed>>>0})</span></div>
+    <span class="seed-arrow">→ pool selections →</span>
+    <div class="seed-result"><span style="font-size:9px;color:var(--glow-dim);display:block;margin-bottom:2px;">narrative</span><em style="font-family:'IM Fell English',serif;font-size:12px;">${escHtml(r.narrative)}</em></div>
+  `;
+  document.getElementById('seed-vis').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function renderPools() {
+  const el = document.getElementById('tab-pools');
+  const p = currentProfile;
+  const poolsHtml = Object.entries(p.pools||{}).map(([name, items])=>{
+    const tags = items.slice(0,12).map(v=>`<span class="pool-tag">${escHtml(v)}</span>`).join('');
+    const more = items.length>12 ? `<span class="pool-tag" style="opacity:0.5;">+${items.length-12} more</span>` : '';
+    return `<div class="profile-section">
+      <h4>${escHtml(name)} <span style="color:var(--stone-dark);font-weight:400;">(${items.length})</span></h4>
+      <div class="pool-grid">${tags}${more}</div>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div style="max-height:480px;overflow-y:auto;padding:4px 2px;">${poolsHtml||'<p style="font-size:12px;color:var(--stone-dark);">No pools found.</p>'}</div>`;
+}
+
+// ================================================================
+// CONTROLS
+// ================================================================
+function setIntensity(lvl) {
+  currentIntensity = lvl;
+  document.querySelectorAll('#intensity-btns .btn').forEach(b=>{
+    b.classList.toggle('active', b.textContent===lvl);
+  });
+  renderOutput();
+}
+
+function resetProfile() {
+  document.getElementById('profile-input').value = JSON.stringify(DUNGEON_PROFILE, null, 2);
+  document.getElementById('profile-error').style.display='none';
+  currentProfile = DUNGEON_PROFILE;
+  renderOutput();
+  renderPools();
+}
+
+function copyOutput() {
+  const text = lastResults.map(r=>r.narrative).join('\n');
+  navigator.clipboard?.writeText(text).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='copied'; btn.classList.add('copy-flash');
+    setTimeout(()=>{btn.textContent='copy';btn.classList.remove('copy-flash');}, 1600);
+  });
+}
+
+// ================================================================
+// TAB SWITCHING
+// ================================================================
+document.getElementById('input-tabs').addEventListener('click', e=>{
+  const tab = e.target.dataset.tab;
+  if(!tab) return;
+  document.querySelectorAll('#input-tabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  document.getElementById('tab-log').style.display = tab==='log' ? '' : 'none';
+  document.getElementById('tab-profile').style.display = tab==='profile' ? '' : 'none';
+  document.getElementById('tab-pools').style.display = tab==='pools' ? '' : 'none';
+  if(tab==='pools') renderPools();
+});
+
+// ================================================================
+// LIVE UPDATES
+// ================================================================
+document.getElementById('log-input').addEventListener('input', renderOutput);
+document.getElementById('profile-input').addEventListener('input', e=>{
+  try {
+    currentProfile = JSON.parse(e.target.value);
+    document.getElementById('profile-error').style.display='none';
+    renderOutput();
+    renderPools();
+  } catch(err) {
+    document.getElementById('profile-error').style.display='block';
+    document.getElementById('profile-error').textContent='JSON error: '+err.message;
+  }
+});
+
+// ================================================================
+// INIT
+// ================================================================
+document.getElementById('log-input').value = DEMO_LOG;
+document.getElementById('profile-input').value = JSON.stringify(DUNGEON_PROFILE, null, 2);
+renderOutput();
+</script>
+</body>
+</html>
